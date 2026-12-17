@@ -2317,7 +2317,7 @@ function itemPick(t){
  else if(t==='shield'){banner('BOUCLIER 8 S','#35f0ff',2);pl.inv=M.max(pl.inv,8);sfx('chest');}}
 function drawItemPk(p,yy){const c=p.t==='bomb'?'#ff7a2b':p.t==='clock'?'#9ee7ff':'#35f0ff',x=M.round(p.x),y=M.round(yy);ctx.globalAlpha=0.35+0.2*M.sin(T*6+p.ph);ctx.fillStyle=c;ctx.fillRect(x-7,y-7,14,14);ctx.globalAlpha=1;ctx.fillStyle='#120c24';ctx.fillRect(x-5,y-5,10,10);ctx.fillStyle=c;ctx.fillRect(x-5,y-5,10,1);ctx.fillRect(x-5,y+4,10,1);ctx.fillRect(x-5,y-5,1,10);ctx.fillRect(x+4,y-5,1,10);txt(p.t==='bomb'?'B':p.t==='clock'?'H':'S',x,y-2,'#fff',1,1);}
 /* ===== ESSAIMS ===== */
-function spawnSwarm(){const d=rint(0,3),dx=[1,-1,0,0][d],dy=[0,0,1,-1][d],n=M.min(70,16+M.floor(T/60)*2),t=(MPI>0||R()<0.5)?1:4;banner('ESSAIM !','#ff9a2b',3);sfx('boss');
+function spawnSwarm(){const d=rint(0,3),dx=[1,-1,0,0][d],dy=[0,0,1,-1][d],t=(MPI>0||R()<0.5)?1:4,qa=M.PI*M.pow(M.max(2,(ESN[t]||ET[t].s).w*0.45),2)/(W*H),n=M.min(70,16+M.floor(T/60)*2,M.floor((OCC_HI-G.occ-G.occP)/qa));if(n<10)return false;banner('ESSAIM !','#ff9a2b',3);sfx('boss');
  for(let i=0;i<n;i++){const o=(i-(n-1)/2)*(t===4?9:13),sx=pl.x-dx*(W/2+60)+(dy?o:0),sy=pl.y-dy*(H/2+60)+(dx?o:0)-(dx?0:0),e=spawnEnemy(t,sx,sy);if(e){e.sw=1;e.svx=dx*(110+M.min(60,T/20))*1;e.svy=dy*(110+M.min(60,T/20));e.hp=e.mhp=e.hp*1.2;}}}
 /* ===== MINI-QUETES ===== */
 const QD=[
@@ -2582,7 +2582,7 @@ OPT_EXTRA=function(y){optRow(y,'MÉTÉO',OPT.wx?'OUI':'NON',()=>{OPT.wx^=1;sv();
 
 /* ================= PARTIE ================= */
 const BOSSES=[{at:180,m:0},{at:360,m:2},{at:540,m:7},{at:600,c:1},{at:720,m:3}],MININ=['Roi Gluant','Golem Ancien','Taureau Infernal','Spectre Suprême'],RINGS=[100,240,420,640,820];
-function newGame(h){G.healT=0;G.hero=h;G.time=0;T=0;G.kills=0;G.dmg=0;G.alive=0;G.sacc=0;G.bossIdx=0;G.ringIdx=0;G.boss=null;setMap(G.map||'foret');setupRun();G.hurtT=0;G.ult=0;G.ultCd=0;G.ultOn=0;G.swNext=100;G.q=null;G.qT=30;G.qn=0;ARC={};G.arcNext=10;G.gold=0;G.dtk=0;G.rev=0;G.revSet=0;DMGS.fill(0);pl.dc=0;pl.dsh=0;G.newBest=false;G.eliteNext=150;G.bossNext=300;G.bossN=0;HZ.length=0;TG.length=0;BZ.length=0;G.introT=0;G.introB=null;G.ringNext=200;G.rushNext=0;G.gt=0;G.chaos=0;NV.length=HL.length=SL.length=BM.length=0;P.lm=0;pkReset();
+function newGame(h){G.healT=0;G.hero=h;G.time=0;T=0;G.kills=0;G.dmg=0;G.alive=0;G.occ=0;G.occP=0;G.sacc=0;G.bossIdx=0;G.ringIdx=0;G.boss=null;setMap(G.map||'foret');setupRun();G.hurtT=0;G.ult=0;G.ultCd=0;G.ultOn=0;G.swNext=100;G.q=null;G.qT=30;G.qn=0;ARC={};G.arcNext=10;G.gold=0;G.dtk=0;G.rev=0;G.revSet=0;DMGS.fill(0);pl.dc=0;pl.dsh=0;G.newBest=false;G.eliteNext=150;G.bossNext=300;G.bossN=0;HZ.length=0;TG.length=0;BZ.length=0;G.introT=0;G.introB=null;G.ringNext=200;G.rushNext=0;G.gt=0;G.chaos=0;NV.length=HL.length=SL.length=BM.length=0;P.lm=0;pkReset();
  const H0=HEROES[h];pl.x=0;pl.y=0;pl.mhp=0;pl.hp=H0.hp;pl.inv=0;pl.xp=0;pl.lvl=1;pl.need=13;pl.pend=0;pl.fx=1;pl.fy=0;pl.face=1;
  weapons=[];passives={};recalc();pl.hp=pl.mhp;addWeapon(H0.weapon);
  for(const a of [E,PB,EB,GM,PK])for(const o of a)o.a=0;for(const d of DN)d.a=0;plf.fill(0);
@@ -2601,7 +2601,7 @@ function spawnEnemy(t,x,y,boss,bi){let e=null;for(let i=0;i<MAXE;i++)if(!E[i].a)
  e.hp=e.mhp=D.hp*(t===8?1:hpm);e.flash=0;e.slowT=0;e.stunT=0;e.anim=R()*6;e.tm=R()*2+1;e.st=0;e.boss=0;e.big=0;e.hn=0;e.hid.fill(0);e.cd.fill(0);e.nm='';
  if(boss){e.boss=1;e.big=1;e.r=D.r*2;e.hp=e.mhp=D.hp*(1+m*0.45)*(10+t*0.4)*0.6;e.xp=60;e.dmg*=1.4;e.nm=MININ[bi]||'';e.tm=3;}
  if(t===8){e.boss=1;e.big=1;e.nm='LE COLOSSE';e.xp=300;e.hp=e.mhp=9000;e.tm=2;}
- if(t!==9)SV.bes['e'+t]||(SV.bes['e'+t]={s:1,n:0});if(!boss&&t<8){e.hp=e.mhp=e.hp*MP.hp*(G.dm?G.dm.hp:1);e.spd*=MP.spd*(G.dm?G.dm.spd:1);e.dmg*=MP.dmg*(G.dm?G.dm.dmg:1);if(MPI>0){const gi=SKT[MPI][t];SV.bes['m'+MPI+'_'+gi]||(SV.bes['m'+MPI+'_'+gi]={s:1,n:0});}}return e;}
+ if(t!==9)SV.bes['e'+t]||(SV.bes['e'+t]={s:1,n:0});if(!boss&&t<8){e.hp=e.mhp=e.hp*MP.hp*(G.dm?G.dm.hp:1);e.spd*=MP.spd*(G.dm?G.dm.spd:1);e.dmg*=MP.dmg*(G.dm?G.dm.dmg:1);if(MPI>0){const gi=SKT[MPI][t];SV.bes['m'+MPI+'_'+gi]||(SV.bes['m'+MPI+'_'+gi]={s:1,n:0});}}if(!e.boss)G.occP=(G.occP||0)+occA(e);return e;}
 function spawnPos(rad){let a=R()*TAU;if(pl.mv&&R()<0.5)a=M.atan2(pl.fy,pl.fx)+rnd(-1,1);return [pl.x+M.cos(a)*rad,pl.y+M.sin(a)*rad];}
 /* ===== MEUTES : groupes de 5 a 20 depuis 1 a 3 directions, couloir de fuite (~100 deg) toujours libre ===== */
 const GAPH=0.9,GAPC=M.cos(1.2);
@@ -2616,11 +2616,11 @@ function pickType(w){let s=0;for(const v of w)s+=v;let r=R()*s;for(let i=0;i<8;i
 function pkElite(e,ty){if(G.mode==='inf'&&ty!==4&&R()<M.min(0.7,M.max(0,(T-240)/1200)+G.chaos*0.3))makeElite(e);}
 function spawnPack(n,rad,ty0){const ty=ty0===undefined?pickType(pkWeights()):ty0,a=pkAngle(0.2),r=rad||rnd(375,395),cx=pl.x+M.cos(a)*r,cy=pl.y+M.sin(a)*r,sp=12+n*1.8;
  const sw=((ESN[ty]||ET[ty].s).w||12)*0.95,q0=R()*TAU;
- for(let i=0;i<n;i++){const q=q0+i*2.39996,d=sw*M.sqrt(i+0.5),e=spawnEnemy(ty,cx+M.cos(q)*d,cy+M.sin(q)*d);if(e){pkElite(e,ty);specialMark(e);}}}
-function spawnMass(n,rad,elite,tys){if(G.scene==='end'||(G.boss&&G.boss.t===9)||G.bsNew>0)return;const a0=MP2.ga+M.PI+rnd(-0.3,0.3),hw=M.min(0.6,0.2+n*0.004),w=pkWeights();
- for(let i=0;i<n&&G.alive<MAXE-60;i++){const a=a0+rnd(-hw,hw),r=M.max(rad,330)+rnd(0,24+n*0.45),ty=tys?tys[i%tys.length]:pickType(w),e=spawnEnemy(ty,pl.x+M.cos(a)*r,pl.y+M.sin(a)*r);if(e){if(elite)makeElite(e);else pkElite(e,ty);specialMark(e);G.alive++;}}}
-function hordePunitive(){MP2.hc=80;MP2.kw.length=0;const m=T/60;let n=M.floor(M.min(130,45+M.floor(m*4)+M.floor(G.chaos*60))*[1,0.85,0.65][QL]);n=M.min(n,MAXE-G.alive-120);if(n<20)return;
- banner('UNE HORDE APPROCHE !','#ff3b5c',4);sfx('boss');later(3,()=>spawnMass(n,340,false,null));}
+ for(let i=0;i<n;i++){const q=q0+i*2.39996,d=sw*M.sqrt(i+0.5),e=spawnEnemy(ty,cx+M.cos(q)*d,cy+M.sin(q)*d);if(e){const o0=G.occP-occA(e);pkElite(e,ty);specialMark(e);G.occP=o0+occA(e);G.alive++;}}}
+function spawnMass(n,rad,elite,tys,lim){if(G.scene==='end'||(G.boss&&G.boss.t===9)||G.bsNew>0)return;const a0=MP2.ga+M.PI+rnd(-0.3,0.3),hw=M.min(0.6,0.2+n*0.004),w=pkWeights();
+ lim=lim||OCC_HI;const capM=M.round(aliveCap()*(lim>OCC_HI?1.15:1));for(let i=0;i<n&&G.alive<capM&&G.occ+G.occP<lim;i++){const a=a0+rnd(-hw,hw),r=M.max(rad,330)+rnd(0,24+n*0.45),ty=tys?tys[i%tys.length]:pickType(w),e=spawnEnemy(ty,pl.x+M.cos(a)*r,pl.y+M.sin(a)*r);if(e){const o0=G.occP-occA(e);if(elite)makeElite(e);else pkElite(e,ty);specialMark(e);G.occP=o0+occA(e);G.alive++;}}}
+function hordePunitive(){MP2.hc=80;MP2.kw.length=0;const m=T/60;let n=M.floor(M.min(130,45+M.floor(m*4)+M.floor(G.chaos*60))*[1,0.85,0.65][QL]);n=M.min(n,M.round(aliveCap()*1.15)-G.alive);if(n<20)return;
+ banner('UNE HORDE APPROCHE !','#ff3b5c',4);sfx('boss');later(3,()=>spawnMass(n,340,false,null,OCC_PUN));}
 function pkTick(dt){
  if(pl.mv){const d=angD(M.atan2(pl.fy,pl.fx),MP2.ga);MP2.ga+=clamp(d,-0.22*dt,0.22*dt);}
  else{MP2.gv=clamp(MP2.gv+rnd(-1,1)*dt*0.3,-0.12,0.12);MP2.ga+=MP2.gv*dt;}
@@ -2646,21 +2646,26 @@ function director(dt){const t=T,m=t/60,inf=G.mode==='inf',lv=pl.lvl,chaos=clamp(
  if(G.bossIdx<BST.length&&t>=BST[G.bossIdx].at&&!G.boss){spawnBoss8(BST[G.bossIdx].i,1);G.bossIdx++;}
  while(G.ringIdx<RINGS.length&&t>=RINGS[G.ringIdx]&&!G.boss){spawnRing();G.ringIdx++;}}
  const bossOn=!!(G.boss&&G.boss.t===9)||G.bsNew>0;if(G.bsNew>0)G.bsNew-=dt;if(G.spR===undefined)G.spR=1;if(bossOn){G.wasBoss=1;G.spR=0;}else{if(G.wasBoss){G.wasBoss=0;MP2.hc=80;MP2.kw.length=0;}G.spR=M.min(1,G.spR+dt/3);}
- if(t>=G.swNext&&!G.boss&&!bossOn){G.swNext=t+rnd(70,110);spawnSwarm();}
- let base=16+t*0.5;if(inf)base+=lv*2.5;let target=M.min((430+chaos*480)*[1,0.85,0.65][QL],base);target*=(G.dm?G.dm.sp:1);target*=t<120?0.4:t<240?0.4+(t-120)/120*0.2:t<420?0.6+(t-240)/180*0.2:t<600?0.8+(t-420)/180*0.2:1;if(G.mode==='rush')target=G.boss?0:5;if(G.boss)target*=0.45;
- if(bossOn)G.sacc=0;else if(G.alive<target)G.sacc+=dt*M.min(35+chaos*70,(target-G.alive)*0.9+2)*G.spR;
+ if(t>=G.swNext&&!G.boss&&!bossOn){if(G.occ+G.occP>OCC_HI)G.swNext=t+8;else{if(spawnSwarm()===false)G.swNext=t+8;else G.swNext=t+rnd(70,110);}}
+ let base=16+t*0.5;if(inf)base+=lv*2.5;let target=M.min(aliveCap(),base);target*=(G.dm?G.dm.sp:1);target*=t<120?0.4:t<240?0.4+(t-120)/120*0.2:t<420?0.6+(t-240)/180*0.2:t<600?0.8+(t-420)/180*0.2:1;if(G.mode==='rush')target=G.boss?0:5;if(G.boss)target*=0.45;
+ if(bossOn)G.sacc=0;else if(G.alive<target)G.sacc+=dt*M.min(35+chaos*70,(target-G.alive)*0.9+2)*G.spR*occFac();if(occFac()<=0)G.sacc=0;
  MP2.tg=target;pkTick(dt);if(MP2.hc<=0&&!G.nospawn&&G.mode!=='rush'&&!G.boss&&!bossOn&&T>90&&MP2.kw.length>=26&&G.kills-MP2.kw[0]<=6&&G.alive>=M.max(60,target*0.5))hordePunitive();
- if(!G.nospawn&&!bossOn){let g=0;while(G.sacc>=MP2.pn&&g<8){G.sacc-=MP2.pn;g++;if(G.alive<MAXE-90)spawnPack(MP2.pn);MP2.pn=rint(5,M.floor(clamp(9+M.floor(m*1.2)+chaos*10,9,20)));}}if(G.sacc>90)G.sacc=90;}
+ if(!G.nospawn&&!bossOn){let g=0;while(G.sacc>=MP2.pn&&g<8){G.sacc-=MP2.pn;g++;if(G.alive<aliveCap()&&occFac()>0)spawnPack(MP2.pn);MP2.pn=rint(5,M.floor(clamp(9+M.floor(m*1.2)+chaos*10,9,20)));}}if(G.sacc>90)G.sacc=90;}
 /* collision douce monstre-monstre : resolution de position, 3x3 cellules, voisins plafonnes, passes selon qualite */
 const SEPK=1;
-function sepEnemies(){for(let i=0;i<MAXE;i++){const e=E[i];if(e.a)e.cr=M.max(2,sprOf(e).w*0.45);}gbuild();const passes=QL===0?3:QL===1?2:1,SEPCAP=QL===0?20:QL===1?12:8;
+/* plafond d'occupation : surface pi*cr^2 des monstres dans la vue (+60 px) / surface de la vue ; spawn ralenti des 15 %, nul des 23 % (30 % pour la vague punitive) */
+const OCC_LO=0.15,OCC_HI=0.23,OCC_PUN=0.30;
+function occA(e){const q=M.max(2,sprOf(e).w*0.45);return M.PI*q*q/(W*H);}
+function occFac(){const o=(G.occ||0)+(G.occP||0);return o>=OCC_HI?0:o<=OCC_LO?1:(OCC_HI-o)/(OCC_HI-OCC_LO);}
+function aliveCap(){return M.round((350+100*(G.chaos||0))*[1,0.85,0.65][QL]);}
+function sepEnemies(){let oc=0,ov=0;for(let i=0;i<MAXE;i++){const e=E[i];if(e.a){e.cr=M.max(2,sprOf(e).w*0.45);{const a=e.cr*e.cr;oc+=a;if(!e.sw&&M.abs(e.x-pl.x)<371&&M.abs(e.y-pl.y)<235)ov+=a;}}}G.occ=oc*M.PI/(W*H);G.occV=ov*M.PI/(W*H);G.occP=0;/* occ = tous les monstres (ceux en route vers la vue comptent : ils y convergent), occV = vue + 60 px */gbuild();const passes=QL===0?3:QL===1?2:1,SEPCAP=QL===0?20:QL===1?12:8;
  for(let ps=0;ps<passes;ps++){
   for(let i=0;i<MAXE;i++){const e=E[i];if(!e.a||e.sw||e.boss||e.t===6)continue;
    const cx=(e.x/32)|0,cy=(e.y/32)|0;let c=0;
    for(let gy=cy-1;gy<=cy+1&&c<SEPCAP;gy++)for(let gx=cx-1;gx<=cx+1&&c<SEPCAP;gx++){let j=ghead[(gx&63)|((gy&63)<<6)];
     while(j>=0&&c<SEPCAP){if(j!==i){const o=E[j];if(o.a&&o.t!==6&&!o.sw){c++;const ox=e.x-o.x,oy=e.y-o.y,rr=(e.cr+o.cr)*SEPK,d2=ox*ox+oy*oy;
       if(d2<rr*rr){let dd=M.sqrt(d2),ux,uy;if(dd<0.05){const q=(i*2.399+j)%TAU;ux=M.cos(q);uy=M.sin(q);dd=0;}else{ux=ox/dd;uy=oy/dd;}
-       const p=(rr-dd)*(o.boss?0.9:0.5);e.x+=ux*p;e.y+=uy*p;}}}j=gnext[j];}}
+       const px=e.x-pl.x,py=e.y-pl.y,qx=o.x-pl.x,qy=o.y-pl.y,fr=(qx*qx+qy*qy>px*px+py*py);/* o derriere e : la poussee vers le joueur n'est pas transmise */const p=M.min(3,(rr-dd)*(o.boss?0.9:fr?0.12:0.6));e.x+=ux*p;e.y+=uy*p;}}}j=gnext[j];}}
   }
   if(ps<passes-1)gbuild();}
 }
@@ -2670,7 +2675,7 @@ function updateEnemies(dt){CS=-1;let alive=0;G.boss=null;const dmM=1;
   if(!e.boss&&!e.sw&&d>50&&e.lo){const f=e.lo*M.min(1,(d-50)/120),ax=dx-ny*f,ay=dy+nx*f,al=M.sqrt(ax*ax+ay*ay)||1;nx=ax/al;ny=ay/al;}/* front elargi : decalage lateral stable */
   if(e.sw){if(e.stunT>0)e.stunT-=dt;else{e.x+=e.svx*dt;e.y+=e.svy*dt;e.anim+=dt;}if(e.flash>0)e.flash-=dt;if(d<e.r+5)hitPlayer(e.dmg);if(d>560){e.a=0;alive--;}continue;}
   if(e.emT>0)e.emT-=dt;if(e.cbT>0)e.cbT-=dt;if(e.sp===4){e.spv-=dt;if(e.spv<=0){e.spv=2.2;healAura(e);}}
-  if(d>430){const p=packPos(375);e.x=p[0];e.y=p[1];continue;}
+  if(d>430){if(!e.boss&&G.occ>=OCC_HI){e.a=0;alive--;continue;}const p=packPos(375);e.x=p[0];e.y=p[1];continue;}
   if(e.boss&&!G.boss)G.boss=e;
   if(e.dotT>0){e.dotT-=dt;e.dotN-=dt;if(e.dotN<=0){e.dotN=0.5;hurt(e,e.dotD,0,0,0);if(!e.a)continue;if(PQ>0.5)part(e.x,e.y-3,0,-15,0.4,e.dotc?'#7dff4a':'#ff9a2b',1);}}
   const off=!e.boss&&(M.abs(dx)>350||M.abs(dy)>210);
@@ -3273,7 +3278,7 @@ if(CL.enabled()){
 buildWIdx();bestInit();checkUnlocks();applyCodes();if(SV.run)G.scene='resume';
 requestAnimationFrame(frame);
 /*MAJ_FOND_DEBUT*/
-const VERSION_JEU='1.2.0';
+const VERSION_JEU='1.2.1';
 var MAJ={dispo:'',appl:0,bt:0,dernier:0,busy:0};
 const MAJ_EXE=location.hostname==='horde.local',MAJ_WEB=/^https?:$/.test(location.protocol)&&!MAJ_EXE;
 function majCmp(a,b){const x=String(a).split('.'),y=String(b).split('.');for(let i=0;i<3;i++){const d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d<0?-1:1;}return 0;}
