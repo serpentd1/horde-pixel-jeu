@@ -843,6 +843,8 @@ window.SPRITES = {"boss_dragon": {"w": 83, "h": 64, "frames": 4, "src": "data:im
 </script><!--MUSIQUE_FIN-->
 <script>
 'use strict';
+/* Comptes en ligne (Supabase) : URL du projet et clé publique anon. Vides = comptes masqués, jeu 100 % local. */
+const SUPA_URL = ''; const SUPA_KEY = '';
 (()=>{
 let SB=false;const localStorage={getItem:k=>window.localStorage.getItem(k),setItem:(k,v)=>{if(!SB)window.localStorage.setItem(k,v);},removeItem:k=>{if(!SB)window.localStorage.removeItem(k);}};
 let RS=null;const W=622,H=350,TAU=Math.PI*2,M=Math,R=()=>RS?RS():Math.random();
@@ -2086,7 +2088,7 @@ const SV=(()=>{let o=null;try{o=JSON.parse(localStorage.getItem(SVK)||'null');}c
  const OD={mus:7,sfx:8,dmgn:1,ql:0,full:0};for(const k in OD)if(o.opt[k]===undefined)o.opt[k]=OD[k];
  return o;})();
 const OPT=SV.opt;
-function sv(){try{localStorage.setItem(SVK,JSON.stringify(SV));}catch(e){}}
+function sv(){try{localStorage.setItem(SVK,JSON.stringify(SV));}catch(e){}if(!SB)try{CL.markDirty();}catch(e){}}
 let CS=-1;const DMGS=new Float32Array(200),SRC2I=new Int16Array(256).fill(-1),WIDX={},WIDS=[];
 function buildWIdx(){let k=0;for(const id in WD){WIDX[id]=k;ELMI[k]=ELM[id]||0;WIDS[k]=id;SRC2I[WD[id].src&255]=k;k++;}}
 const SHOP=[
@@ -2153,16 +2155,16 @@ function dashStep(dt){if(pl.dc>0)pl.dc-=dt;if(pl.dsh>0){pl.dsh-=dt;pl.x+=pl.ddx*
 /* --- coffre roulette --- */
 let RL=null;
 function startRoulette(big){const L=P.luck||1;let n=1;const r=R();if(r<0.05*L)n=5;else if(r<0.05*L+0.25*L)n=3;if(big&&n<3)n=3;
- const res=[];for(let i=0;i<n;i++){const pool=buildCards(99).filter(c=>c.k!=='heal'&&c.k!=='w-new'&&c.k!=='p-new'&&c.k!=='w-evo');if(!pool.length)break;const c=pool[rint(0,pool.length-1)];applyCard(c);res.push(c);}
+ const res=[],infs=[],seen={};for(let i=0;i<n;i++){let pool=buildCards(99).filter(c=>c.k!=='heal'&&c.k!=='w-new'&&c.k!=='p-new'&&c.k!=='w-evo');if(!pool.length)break;const fresh=pool.filter(c=>!seen[c.k+c.id]);if(fresh.length)pool=fresh;const c=pool[rint(0,pool.length-1)];seen[c.k+c.id]=1;infs.push(cardInfo(c));applyCard(c);res.push(c);}
  if(!res.length){pl.hp=pl.mhp;banner('COFFRE : SOIN COMPLET','#ffd23d',3);return;}
  const ic=[];for(const w of weapons)ic.push(['w',w.id]);for(const id in passives)ic.push(['p',id]);
- RL={t:0,n:res.length,res,ic,done:0};G.scene='roulette';sfx('chest');}
+ RL={t:0,n:res.length,res,infs,ic,done:0};G.scene='roulette';sfx('chest');}
 function stepRoulette(dt){RL.t+=dt;const k=M.min(RL.n,M.floor(RL.t/0.55));if(k>RL.done){RL.done=k;sfx('ui');}if(RL.t>RL.n*0.55+2.4){G.scene='play';RL=null;}}
 function drawRoulette(){drawWorld(M.round(cam.x),M.round(cam.y));drawHUD();dim(0.78);ctx.setTransform(1,0,0,1,0,0);
  txt('COFFRE !',W/2,30,'#ffd23d',4,1,'#6a3a00');txt(RL.n===1?'1 AMÉLIORATION':RL.n+' AMÉLIORATIONS',W/2,62,'#fff',2,1,'#000');
  const rw=84,gap=8,x0=W/2-(RL.n*rw+(RL.n-1)*gap)/2;
  for(let i=0;i<RL.n;i++){const x=M.round(x0+i*(rw+gap)),y=96,fin=i<RL.done;ctx.fillStyle='#150f30';ctx.fillRect(x,y,rw,120);ctx.fillStyle=fin?'#ffd23d':'#4a3f8a';ctx.fillRect(x,y,rw,2);ctx.fillRect(x,y+118,rw,2);ctx.fillRect(x,y,2,120);ctx.fillRect(x+rw-2,y,2,120);
-  if(fin){const inf=cardInfo(RL.res[i]);ctx.drawImage(getIcon(inf.ic[0],inf.ic[1],inf.ic[2]),x+rw/2-18,y+10,36,36);txt(inf.sub,x+rw/2,y+54,inf.col,1,1);wrap(inf.name,20).forEach((l,j)=>txt(l,x+rw/2,y+66+j*9,'#fff',1,1));wrap(inf.desc,20).slice(0,3).forEach((l,j)=>txt(l,x+rw/2,y+86+j*8,'#c8c0f0',1,1));}
+  if(fin){const inf=RL.infs[i]||cardInfo(RL.res[i]);ctx.drawImage(getIcon(inf.ic[0],inf.ic[1],inf.ic[2]),x+rw/2-18,y+10,36,36);txt(inf.sub,x+rw/2,y+54,inf.col,1,1);wrap(inf.name,20).forEach((l,j)=>txt(l,x+rw/2,y+66+j*9,'#fff',1,1));wrap(inf.desc,20).slice(0,3).forEach((l,j)=>txt(l,x+rw/2,y+86+j*8,'#c8c0f0',1,1));}
   else{const q=RL.ic.length?RL.ic[(((RL.t*18)|0)+i*3)%RL.ic.length]:['p','hp'];ctx.drawImage(getIcon(q[0],q[1],false),x+rw/2-18,y+40,36,36);ctx.globalAlpha=0.25;ctx.fillStyle='#fff';ctx.fillRect(x+2,y+30+((RL.t*140+i*30)%60),rw-4,2);ctx.globalAlpha=1;}}
  txt('...',W/2,236,'#9a90c8',1,1);}
 /* --- fiches de cartes --- */
@@ -2772,10 +2774,10 @@ function update(dt){
 
 /* ================= ENTREES ================= */
 const keys={};
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();initAudio();
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT')return;const k=e.key.toLowerCase();initAudio();
  if(['arrowup','arrowdown','arrowleft','arrowright',' ','tab','f3','f1'].includes(k))e.preventDefault();
  if(e.repeat){keys[k]=true;return;}keys[k]=true;onKey(k);});
-addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+addEventListener('keyup',e=>{if(e.target&&e.target.tagName==='INPUT')return;keys[e.key.toLowerCase()]=false;});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;if(G.scene==='play'){G.scene='pause';pauseSel=0;}});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&G.scene==='play'){G.scene='pause';pauseSel=0;}if(document.hidden)autoSave();});
 function toGame(e){const r=cv.getBoundingClientRect(),s=M.min(r.width/W,r.height/H),ox=(r.width-W*s)/2,oy=(r.height-H*s)/2;return[(e.clientX-r.left-ox)/s,(e.clientY-r.top-oy)/s];}
@@ -2910,7 +2912,7 @@ function drawTitle(){
  for(let i=0;i<9;i++){const t=i%8,s=ESN[t]||ET[t].s,x=((G.tt*30*(0.6+(i%3)*0.3)+i*70)%(W+80))-40;dspr(s,(G.tt*6)|0,0,x,300+((i*17)%24));}
  dspr(HSPR((G.tt/2|0)%10),(G.tt*6)|0,0,66,282);
  const bob=M.round(M.sin(G.tt*2)*3);txt('HORDE',W/2,12+bob,'#35f0ff',9,1,'#0a2a6a');txt('PIXEL',W/2,62+bob,'#ff3df0',9,1,'#5a0a5a');
- txt('OR : '+SV.gold,W-6,6,'#ffd23d',1,2,'#000');
+ txt('OR : '+SV.gold,W-6,6,'#ffd23d',1,2,'#000');cloudTitle();
  btn(W/2-110,112,220,18,'MODE HISTOIRE - 15 MIN (1)',()=>{G.mode='story';G.scene='mapsel';sfx('ui');},'#35f0ff');
  btn(W/2-110,134,220,18,'MODE INFINI (2)',()=>{G.mode='inf';G.scene='mapsel';sfx('ui');},'#ff3df0');
  btn(W/2-110,156,108,18,'BOSS RUSH (3)',()=>{G.mode='rush';G.scene='mapsel';sfx('ui');},'#ffd23d');
@@ -3020,6 +3022,254 @@ SCN.resume={st:0,draw(){bgScr('PARTIE EN COURS');const r=SV.run;if(!r){G.scene='
    btn(W/2-110,180,220,22,'REPRENDRE',()=>resumeRun(),'#5dff7a');btn(W/2-110,212,220,22,'NOUVELLE PARTIE',()=>{this.st=1;},'#ff9a2b');}
   else{txt('Supprimer la partie sauvegardée ?',W/2,90,'#ff5c7a',2,1);txt('Cette action est définitive.',W/2,124,'#c8c0f0',1,1);btn(W/2-110,170,220,22,'OUI, NOUVELLE PARTIE',()=>{SV.run=null;sv();this.st=0;G.scene='title';},'#ff5c7a');btn(W/2-110,202,220,22,'NON, RETOUR',()=>{this.st=0;},'#9a90c8');}},
  key(k){if(!this.st){if(k==='enter'||k==='r')resumeRun();else if(k==='n')this.st=1;}else{if(k==='enter')this.draw&&(SV.run=null,sv(),this.st=0,G.scene='title');else if(k==='escape')this.st=0;}}};
+/*CLOUD_LOGIC_DEBUT*/
+/* Comptes en ligne (Supabase, API REST sans SDK). Le mot de passe n'est jamais stocké ni journalisé. */
+function makeCloud(env){
+ const SKEY='horde_pixel_session',BKEY='horde_pixel_cloud',MIN_PUSH=120000,RETRY=30000;
+ const C={sess:null,busy:false,online:true,ask:null,dirty:false,lastPush:0,lastTry:0,msg:'',tab:0};
+ const enabled=()=>!!(env.url&&env.key);
+ const base=()=>String(env.url).replace(/\/+$/,'');
+ const now=()=>env.now();
+ const st=env.store;
+ function normPseudo(p){p=String(p==null?'':p).trim().toLowerCase();return /^[a-z0-9_]{3,16}$/.test(p)?p:null;}
+ function stable(o){if(o===null||typeof o!=='object')return JSON.stringify(o);if(Array.isArray(o))return '['+o.map(stable).join(',')+']';return '{'+Object.keys(o).filter(k=>o[k]!==undefined).sort().map(k=>JSON.stringify(k)+':'+stable(o[k])).join(',')+'}';}
+ function stOf(d){return (d&&d.sv&&d.sv.st)||{};}
+ function sc(d){const s=stOf(d);return [+s.gold||0,+s.time||0];}
+ function cmp(a,b){const x=sc(a),y=sc(b);return x[0]!==y[0]?(x[0]>y[0]?1:-1):x[1]!==y[1]?(x[1]>y[1]?1:-1):0;}
+ function isEmpty(d){if(!d||!d.sv)return true;const s=stOf(d);return !(+s.gold||0)&&!(+s.time||0)&&!(+s.games||0)&&!(+d.sv.gold||0);}
+ function saveSess(){try{if(C.sess)st.set(SKEY,JSON.stringify(C.sess));else st.remove(SKEY);}catch(e){}}
+ function loadSess(){try{const o=JSON.parse(st.get(SKEY)||'null');if(o&&o.rt&&o.uid)return o;}catch(e){}return null;}
+ const isBound=()=>!!C.sess&&st.get(BKEY)===C.sess.uid;
+ function bind(){C.lastPush=now();try{if(C.sess)st.set(BKEY,C.sess.uid);}catch(e){}}
+ async function req(path,o){
+  o=o||{};const h=Object.assign({apikey:env.key,'Content-Type':'application/json'},o.headers||{});
+  try{
+   const r=await env.fetch(base()+path,{method:o.method||'GET',headers:h,body:o.body===undefined?undefined:JSON.stringify(o.body),keepalive:!!o.keepalive});
+   let t='';try{t=await r.text();}catch(e){}let b=null;try{b=t?JSON.parse(t):null;}catch(e){}
+   return {ok:r.ok,status:r.status,body:b};
+  }catch(e){return {net:true,status:0,body:null};}
+ }
+ function errMsg(r,kind){
+  if(r.net)return 'Pas de connexion Internet.';
+  const b=r.body||{},code=String(b.error_code||b.code||''),m=String(b.msg||b.message||b.error_description||b.error||'');
+  if(r.status===429||code==='over_request_rate_limit'||code==='over_email_send_rate_limit')return 'Trop d\'essais, réessaie dans une minute.';
+  if(code==='user_already_exists'||/already (been )?registered|already exists/i.test(m))return 'Ce pseudo est déjà pris.';
+  if(code==='invalid_credentials'||/invalid login/i.test(m))return 'Pseudo ou mot de passe incorrect.';
+  if(code==='email_not_confirmed'||/not confirmed/i.test(m))return 'Compte non confirmé : désactive « Confirm email » dans Supabase.';
+  if(code==='weak_password')return 'Mot de passe trop faible.';
+  if(code==='signup_disabled')return 'La création de comptes est désactivée.';
+  if(r.status===401||r.status===403)return 'Accès refusé par le serveur.';
+  return 'Erreur du serveur ('+r.status+').';
+ }
+ function mkSess(b,pseudo){
+  if(!b||!b.access_token||!b.refresh_token)return null;
+  const u=b.user||{},ps=pseudo||(u.user_metadata&&u.user_metadata.pseudo)||String(u.email||'').split('@')[0];
+  return {at:b.access_token,rt:b.refresh_token,exp:b.expires_at?b.expires_at*1000:now()+(b.expires_in||3600)*1000,uid:u.id||(C.sess&&C.sess.uid),pseudo:ps};
+ }
+ async function refresh(){
+  if(!C.sess)return false;
+  const r=await req('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:C.sess.rt}});
+  if(r.net||r.status>=500||r.status===429){C.online=false;return 'net';}
+  const s=r.ok?mkSess(r.body,C.sess.pseudo):null;
+  if(!s){C.sess=null;C.ask=null;saveSess();C.msg='Session expirée, reconnecte-toi.';return false;}
+  C.sess=s;saveSess();return true;
+ }
+ async function ensure(){if(!C.sess)return false;if(C.sess.exp-60000>now())return true;const r=await refresh();return r===true;}
+ async function authed(path,o){
+  if(!(await ensure()))return {net:!C.sess?false:true,status:0,body:null,noauth:true};
+  o=Object.assign({},o);o.headers=Object.assign({Authorization:'Bearer '+C.sess.at},o.headers||{});
+  let r=await req(path,o);
+  if(r.status===401){const f=await refresh();if(f!==true)return r;o.headers.Authorization='Bearer '+C.sess.at;r=await req(path,o);}
+  return r;
+ }
+ async function pull(){
+  const r=await authed('/rest/v1/progression?user_id=eq.'+encodeURIComponent(C.sess.uid)+'&select=*');
+  if(!r.ok||!Array.isArray(r.body))return {err:r};
+  return {row:r.body[0]||null};
+ }
+ async function push(ka){
+  if(!C.sess)return false;C.lastTry=now();
+  const r=await authed('/rest/v1/progression?on_conflict=user_id',{method:'POST',keepalive:ka,headers:{Prefer:'resolution=merge-duplicates,return=minimal'},body:{user_id:C.sess.uid,pseudo:C.sess.pseudo,data:env.collect(),updated_at:new Date(now()).toISOString()}});
+  if(r.ok){C.lastPush=now();C.dirty=false;C.online=true;bind();return true;}
+  C.online=false;C.dirty=true;return false;
+ }
+ async function reconcile(){
+  const r=await pull();
+  if(r.err){C.online=false;return 'offline';}
+  C.online=true;const loc=env.collect(),srv=r.row&&r.row.data;
+  if(!srv||isEmpty(srv)){if(!isEmpty(loc)){return (await push())?'pushed':'offline';}bind();return 'none';}
+  if(stable(loc)===stable(srv)){bind();return 'same';}
+  if(isEmpty(loc)){env.apply(srv);bind();return 'pulled';}
+  const c=cmp(loc,srv);
+  if(isBound()&&c>=0){return (await push())?'pushed':'offline';}
+  C.ask={srv,loc,def:c>0?'push':'pull'};return 'ask';
+ }
+ async function guard(f){if(C.busy)return {ok:false,err:'Patiente un instant...'};C.busy=true;try{return await f();}finally{C.busy=false;}}
+ async function authFlow(kind,pseudo,pw){
+  const p=normPseudo(pseudo);
+  if(!p)return {ok:false,err:'Pseudo : 3 à 16 caractères (a-z, 0-9, _).'};
+  if(typeof pw!=='string'||pw.length<6)return {ok:false,err:'Mot de passe : 6 caractères minimum.'};
+  return guard(async()=>{
+   const email=p+'@joueurs.hordepixel.app';let sessB=null;
+   if(kind==='signup'){
+    const r=await req('/auth/v1/signup',{method:'POST',body:{email,password:pw,data:{pseudo:p}}});
+    if(!r.ok)return {ok:false,err:errMsg(r)};
+    sessB=r.body;
+    if(!mkSess(sessB,p)){
+     const l=await req('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password:pw}});
+     if(!l.ok){const m=errMsg(l);return {ok:false,err:m==='Pseudo ou mot de passe incorrect.'?'Ce pseudo est déjà pris.':m};}
+     sessB=l.body;
+    }
+   }else{
+    const r=await req('/auth/v1/token?grant_type=password',{method:'POST',body:{email,password:pw}});
+    if(!r.ok)return {ok:false,err:errMsg(r)};sessB=r.body;
+   }
+   const s=mkSess(sessB,p);if(!s)return {ok:false,err:'Réponse inattendue du serveur.'};
+   C.sess=s;C.msg='';saveSess();
+   const res=await reconcile();
+   return {ok:true,result:res};
+  });
+ }
+ return {
+  C,enabled,normPseudo,stable,cmp,isEmpty,
+  signup:(p,w)=>authFlow('signup',p,w),
+  login:(p,w)=>authFlow('login',p,w),
+  logout(){C.sess=null;C.ask=null;C.dirty=false;C.online=true;saveSess();},
+  async init(){
+   if(!enabled())return 'off';C.sess=loadSess();if(!C.sess)return 'out';
+   return guard(async()=>{const e=await ensure();if(!e){return C.sess?'offline':'out';}return reconcile();}).then(r=>typeof r==='object'?'busy':r);
+  },
+  async syncNow(){
+   if(!C.sess||env.sandbox())return {ok:false,err:'Non connecté.'};
+   if(C.ask)return {ok:false,err:'Choisis d\'abord quelle progression garder.'};
+   return guard(async()=>{const ok=await push();return ok?{ok:true}:{ok:false,err:'Hors ligne : nouvel essai plus tard.'};});
+  },
+  async answer(ch){
+   const a=C.ask;if(!a||!C.sess)return false;
+   return guard(async()=>{C.ask=null;if(ch==='pull'){env.apply(a.srv);bind();C.dirty=false;return true;}return push();});
+  },
+  markDirty(){if(C.sess)C.dirty=true;},
+  async tick(){
+   if(!C.sess||C.busy||C.ask||!C.dirty||env.sandbox())return false;
+   const n=now();if(n-C.lastPush<MIN_PUSH||n-C.lastTry<(C.online?0:RETRY))return false;
+   return guard(()=>push()).then(r=>r===true);
+  },
+  flush(){if(C.sess&&C.dirty&&!C.ask&&!env.sandbox()&&C.sess.exp-5000>now())push(true);}
+ };
+}
+/*CLOUD_LOGIC_FIN*/
+
+/*CLOUD_UI_DEBUT*/
+/* ---- comptes : collecte / application des données, écrans, champs HTML ---- */
+function cloudCollect(){const sv={};for(const k of Object.keys(SV))if(k!=='run')sv[k]=SV[k];return JSON.parse(JSON.stringify({v:1,sv,bestInf,bestSc,mute:muted?1:0,shake:SHK?1:0}));}
+function cloudApply(d){
+ const s=(d&&d.sv)||{},run=SV.run;
+ for(const k of Object.keys(SV))if(k!=='run'&&k!=='opt')delete SV[k];
+ for(const k in s)if(k!=='run'&&k!=='opt')SV[k]=s[k];
+ SV.run=run;
+ for(const k of ['shop','unl','ach','bes','evos','bk','codes'])if(!SV[k]||typeof SV[k]!=='object')SV[k]={};
+ SV.gold=+SV.gold||0;
+ if(!SV.st||typeof SV.st!=='object')SV.st={};
+ for(const k of ['kills','time','games','maxLvl','gold','chests','dash','wins','buys','maxTime','evoN','arc'])if(SV.st[k]===undefined)SV.st[k]=0;
+ if(!SV.lb||typeof SV.lb!=='object')SV.lb={};
+ for(const k of ['story','inf'])if(!Array.isArray(SV.lb[k]))SV.lb[k]=[];
+ for(const k of Object.keys(OPT))delete OPT[k];
+ Object.assign(OPT,{mus:7,sfx:8,dmgn:1,ql:0,full:0},s.opt||{});
+ for(const k of Object.keys(BIND))delete BIND[k];
+ Object.assign(BIND,BDEF,OPT.bind||{});
+ bestInf=d.bestInf||null;bestSc=d.bestSc||null;
+ try{if(bestInf)localStorage.setItem('horde_pixel_best_inf',JSON.stringify(bestInf));else localStorage.removeItem('horde_pixel_best_inf');}catch(e){}
+ try{if(bestSc)localStorage.setItem('horde_pixel_best',JSON.stringify(bestSc));else localStorage.removeItem('horde_pixel_best');}catch(e){}
+ SHK=d.shake?1:0;try{localStorage.setItem('horde_pixel_shake',SHK?'1':'0');}catch(e){}
+ setMute(!!d.mute);
+ sv();try{checkUnlocks();applyCodes();}catch(e){}
+ toast('PROGRESSION DU COMPTE CHARGÉE','#5dff7a');
+}
+const CL=makeCloud({url:SUPA_URL,key:SUPA_KEY,fetch:(u,o)=>fetch(u,o),now:()=>Date.now(),
+ store:{get:k=>{try{return window.localStorage.getItem(k);}catch(e){return null;}},set:(k,v)=>{try{window.localStorage.setItem(k,v);}catch(e){}},remove:k=>{try{window.localStorage.removeItem(k);}catch(e){}}},
+ collect:cloudCollect,apply:cloudApply,sandbox:()=>SB});
+const CLC=CL.C;
+let cloudMsg='',cloudOk=false,cloudInp=null;
+function cloudInputs(){
+ if(cloudInp)return cloudInp;
+ const mk2=(ph,type,ac,ml)=>{const e=document.createElement('input');e.type=type;e.placeholder=ph;e.maxLength=ml;e.autocomplete=ac;e.spellcheck=false;e.autocapitalize='off';e.setAttribute('autocorrect','off');
+  Object.assign(e.style,{position:'fixed',display:'none',boxSizing:'border-box',margin:'0',padding:'0 8px',font:'bold 12px "Courier New",monospace',background:'#150f30',color:'#fff',border:'2px solid #35f0ff',borderRadius:'8px',outline:'none',zIndex:'5',caretColor:'#ffe94a'});
+  e.addEventListener('focus',()=>{e.style.borderColor='#ffe94a';});e.addEventListener('blur',()=>{e.style.borderColor='#35f0ff';});
+  e.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();cloudSubmit();}else if(ev.key==='Escape'){ev.preventDefault();e.blur();goBack();}});
+  document.body.appendChild(e);return e;};
+ cloudInp={u:mk2('Pseudo','text','username',16),p:mk2('Mot de passe','password','current-password',64)};return cloudInp;
+}
+function cloudPlace(show){
+ if(!CL.enabled()&&!cloudInp)return;const I=cloudInputs();
+ if(!show){I.u.style.display=I.p.style.display='none';return;}
+ const r=cv.getBoundingClientRect(),s=M.min(r.width/W,r.height/H),ox=r.left+(r.width-W*s)/2,oy=r.top+(r.height-H*s)/2;
+ const put=(e,x,y,w,h)=>{e.style.display='block';e.style.left=(ox+x*s)+'px';e.style.top=(oy+y*s)+'px';e.style.width=(w*s)+'px';e.style.height=(h*s)+'px';e.style.fontSize=M.max(9,9*s)+'px';e.style.borderWidth=M.max(1,1.5*s)+'px';e.style.borderRadius=(5*s)+'px';};
+ put(I.u,W/2-110,84,220,20);put(I.p,W/2-110,124,220,20);I.p.autocomplete=CLC.tab?'new-password':'current-password';
+}
+async function cloudSubmit(){
+ if(CLC.busy||CLC.sess||!cloudInp)return;
+ const p=cloudInp.u.value,w=cloudInp.p.value;cloudMsg='';
+ const r=await (CLC.tab?CL.signup(p,w):CL.login(p,w));
+ cloudInp.p.value='';
+ if(!r.ok){cloudMsg=r.err;cloudOk=false;sfx('hurt');return;}
+ cloudMsg=CLC.tab?'Compte créé !':'Connecté !';cloudOk=true;cloudInp.u.value='';sfx('chest');
+ if(r.result==='ask'){G.scene='cloudask';}
+}
+function cloudIcon(x,y,col){ctx.fillStyle=col;ctx.fillRect(x+2,y+2,7,3);ctx.fillRect(x+1,y+3,9,2);ctx.fillRect(x+4,y,4,3);ctx.fillRect(x+7,y+1,2,2);}
+function cloudTitle(){
+ if(!CL.enabled())return;
+ const lab=CLC.sess?CLC.sess.pseudo.toUpperCase().slice(0,10):'COMPTE';
+ rbtn(W-86,17,80,14,lab,()=>openScn('compte'),CLC.sess?'#5dff7a':'#35f0ff');
+ if(CLC.sess){const ok=CLC.online;cloudIcon(W-86,34,ok?'#5dff7a':'#ff9a2b');txt(ok?(CLC.dirty?'EN ATTENTE':'SYNCHRONISÉ'):'HORS LIGNE',W-72,34,ok?'#5dff7a':'#ff9a2b',1,0);}
+}
+function cloudAgo(){if(!CLC.lastPush)return 'AUCUNE';const s=M.round((Date.now()-CLC.lastPush)/1000);return s<60?'IL Y A '+s+' S':'IL Y A '+M.floor(s/60)+' MIN';}
+SCN.compte={draw(){
+  bgScr('COMPTE');
+  if(!CL.enabled()){cloudPlace(false);txt('COMPTES NON DISPONIBLES',W/2,100,'#ff9a2b',1,1);backB();return;}
+  if(CLC.sess){
+   cloudPlace(false);rrect(W/2-130,50,260,200,10);ctx.fillStyle='rgba(21,15,48,0.85)';ctx.fill();ctx.strokeStyle='#5dff7a';ctx.lineWidth=1.2;ctx.stroke();
+   txt('CONNECTÉ EN TANT QUE',W/2,62,'#9a90c8',1,1);txt(CLC.sess.pseudo.toUpperCase(),W/2,76,'#5dff7a',3,1,'#0a2a1a');
+   cloudIcon(W/2-60,104,CLC.online?'#5dff7a':'#ff9a2b');txt(CLC.online?'EN LIGNE':'HORS LIGNE - NOUVEL ESSAI AUTO',W/2-46,106,CLC.online?'#5dff7a':'#ff9a2b',1,0);
+   txt('DERNIÈRE SYNCHRO : '+cloudAgo(),W/2,124,'#c8c0f0',1,1);
+   if(CLC.dirty)txt('MODIFICATIONS À ENVOYER',W/2,136,'#ffd23d',1,1);
+   rbtn(W/2-100,156,200,20,CLC.busy?'SYNCHRONISATION...':'SYNCHRONISER MAINTENANT',()=>{if(CLC.busy)return;CL.syncNow().then(r=>{cloudMsg=r.ok?'Progression envoyée.':r.err;cloudOk=!!r.ok;});},'#35f0ff');
+   rbtn(W/2-100,184,200,20,'SE DÉCONNECTER',()=>{CL.logout();cloudMsg='Déconnecté.';cloudOk=true;sfx('ui');},'#ff5c7a');
+   if(cloudMsg)txt(cloudMsg,W/2,218,cloudOk?'#5dff7a':'#ff5c7a',1,1);
+   txt('TA PROGRESSION EST SAUVEGARDÉE EN LIGNE',W/2,236,'#6a5aa0',1,1);
+  }else{
+   const T=['CONNEXION','CRÉER UN COMPTE'];
+   for(let i=0;i<2;i++)rbtn(W/2-120+i*122,44,118,16,T[i],()=>{CLC.tab=i;cloudMsg='';sfx('ui');},i===CLC.tab?'#ffe94a':'#6a5aa0',i===CLC.tab);
+   txt('PSEUDO',W/2-110,74,'#c8c0f0',1,0);txt('MOT DE PASSE',W/2-110,114,'#c8c0f0',1,0);
+   cloudPlace(true);
+   rbtn(W/2-110,156,220,20,CLC.busy?'PATIENTE...':(CLC.tab?'CRÉER MON COMPTE':'SE CONNECTER'),()=>{cloudSubmit();},'#5dff7a');
+   if(cloudMsg)txt(cloudMsg,W/2,186,cloudOk?'#5dff7a':'#ff5c7a',1,1);
+   else if(CLC.msg)txt(CLC.msg,W/2,186,'#ff9a2b',1,1);
+   txt('PSEUDO : 3 À 16 CARACTÈRES (A-Z, 0-9, _)',W/2,214,'#6a5aa0',1,1);
+   txt('MOT DE PASSE : 6 CARACTÈRES MINIMUM',W/2,226,'#6a5aa0',1,1);
+   txt('RETROUVE TA PROGRESSION SUR TOUS TES PC',W/2,242,'#9a90c8',1,1);
+  }
+  backB();},
+ key(k){if(k==='escape'||k==='backspace'){cloudPlace(false);goBack();}else if(k==='enter'&&!CLC.sess)cloudSubmit();}};
+SCN.cloudask={draw(){
+  cloudPlace(false);const a=CLC.ask;if(!a){G.scene='title';return;}
+  bgScr('QUELLE PROGRESSION GARDER ?');
+  const box=(x,t,d,col,rec)=>{rrect(x,50,290,130,10);ctx.fillStyle='rgba(21,15,48,0.85)';ctx.fill();ctx.strokeStyle=col;ctx.lineWidth=rec?2:1;ctx.stroke();
+   txt(t,x+145,58,col,1,1);const s=d.sv||{},st=s.st||{};
+   txt('OR TOTAL GAGNÉ : '+M.round(+st.gold||0),x+145,84,'#ffd23d',1,1);txt('TEMPS JOUÉ : '+M.floor((+st.time||0)/3600)+' H '+M.floor(((+st.time||0)%3600)/60)+' MIN',x+145,98,'#fff',1,1);
+   txt('PARTIES : '+(+st.games||0)+'   VICTOIRES : '+(+st.wins||0),x+145,112,'#c8c0f0',1,1);txt('OR EN POCHE : '+M.round(+s.gold||0),x+145,126,'#c8c0f0',1,1);if(rec)txt('RECOMMANDÉ',x+145,160,'#5dff7a',1,1);};
+  box(14,'PROGRESSION DU COMPTE',a.srv,'#35f0ff',a.def==='pull');box(318,'PROGRESSION DE CE PC',a.loc,'#ff3df0',a.def==='push');
+  const go=ch=>{CL.answer(ch).then(ok=>{if(ok){cloudMsg=ch==='pull'?'Progression du compte chargée.':'Progression envoyée.';cloudOk=true;}else{cloudMsg='Hors ligne : nouvel essai plus tard.';cloudOk=false;}});G.scene='title';sfx('ui');};
+  rbtn(14,196,290,22,'CHARGER LA PROGRESSION DU COMPTE',()=>go('pull'),'#35f0ff',a.def==='pull');
+  rbtn(318,196,290,22,'ENVOYER LA PROGRESSION DE CE PC',()=>go('push'),'#ff3df0',a.def==='push');
+  txt('ENTRÉE : CHOIX RECOMMANDÉ',W/2,236,'#9a90c8',1,1);txt('ATTENTION : L\'AUTRE PROGRESSION SERA REMPLACÉE',W/2,250,'#ff9a2b',1,1);},
+ key(k){const a=CLC.ask;if(!a)return;if(k==='enter'||k===' '){CL.answer(a.def);G.scene='title';}else if(k==='c')CL.answer('pull'),G.scene='title';else if(k==='e')CL.answer('push'),G.scene='title';}};
+if(CL.enabled()){
+ setInterval(()=>{try{CL.tick();if(CLC.ask&&(G.scene==='title'||G.scene==='compte')){cloudPlace(false);BACK='title';G.scene='cloudask';}if(G.scene!=='compte')cloudPlace(false);}catch(e){}},1000);
+ addEventListener('pagehide',()=>{try{CL.flush();}catch(e){}});
+ CL.init().catch(()=>{});
+}
+/*CLOUD_UI_FIN*/
+
 buildWIdx();bestInit();checkUnlocks();applyCodes();if(SV.run)G.scene='resume';
 requestAnimationFrame(frame);
 window.__hp={useAct,actStep,ACTD,ACTM,AJ,AG,SMK,BVN,BIND,OPT,SCN,actPick,actCdOf,get UIl(){return UI;},keyName,get weapons(){return weapons;},get passives(){return passives;},pl,P,recalc,WD,buildCards,ULIDS,hurt,cam,wst,drawWorld,cardInfo,applyCard,get cards(){return cards;},update,newGame,E,spawnPack,sprOf,G,QLget(){return QL;},sbStart,sbInit,sbGive,sbBoss,sbKillAll,sbHorde,sbLevels,sbExit,SBP,get SB(){return SB;},autoSave,saveRun,cardScore,pickBest,bestIdx,setCards(c){cards=c;},GP,gpPoll,BIND,deathFx,fwRun,drawWeather,tipDraw,tutoDraw,TUTO,DIFFS,DR,CODES,codeTry,startDaily,dailyInfo,PAT,EXCL,specialMark,splitE,healAura,MAPS,setMap,useUlt,spawnSwarm,itemPick,get ARC(){return ARC;},ARCD,elem,questNext,QD,SV,SCN,ACH,SHOP,UNL,heroOK,startHero,openScn,saveRun,resumeRun,doDash,startRoulette,checkAch,buyShop,DMGS,WIDX,BEST,TOA,get RL(){return RL;},musSync,EB,TG,BZ,BOSS8,AD,GM,PB,maxW,spawnEnemy,setQL:v=>{QL=v;setQ();},G,pl,P,E,step,render,update,newGame,openLevel,pickCard,get weapons(){return weapons;},get passives(){return passives;},get cards(){return cards;},addWeapon,addXP,buildCards,applyCard,keys,WD,PD,HEROES,setT:v=>{T=v;G.time=v;},kill,endGame,openChest,get UI(){return UI;}};
