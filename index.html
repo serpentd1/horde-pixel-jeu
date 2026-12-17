@@ -1328,7 +1328,8 @@ const ECOL=EPAL.map(p=>p[Object.keys(p)[0]]);ECOL[5]='#ff9a2b';ECOL[8]='#ff6a3d'
 let showFps=false,musReady=0,musTrack='',musBoss=false,musI=0,fpsE=60,qT=0,qUp=0,updMs=0;
 function setQ(){PQ=[1,0.55,0.3][QL];NMAX=[22,10,4][QL];}
 function drawStats(){ctx.fillStyle='rgba(0,0,0,0.6)';ctx.fillRect(2,H-34,190,24);txt('FPS '+M.round(fpsE)+'  UPD '+updMs.toFixed(1)+'MS  Q'+QL,5,H-31,'#5dff7a');txt('ENN '+G.alive+'  PROJ '+G.npb+'  PART '+G.npt+'  GEMMES '+G.ng,5,H-23,'#5dff7a');}
-function musSync(dt){if(!musReady||!window.Musique)return;const s=G.scene;const tr=(s==='title'||s==='select'||s==='mapsel'||(SCN[s]&&BACK==='title'))?'titre':s==='end'?(G.endWin?'victoire':'defaite'):'jeu';
+function setMusOff(v){OPT.musoff=v?1:0;sv();if(window.Musique&&musReady){try{if(OPT.musoff){Musique.stop();musTrack='';musBoss=false;musBid='';}}catch(e){}}}
+function musSync(dt){if(!musReady||!window.Musique)return;if(OPT.musoff){if(musTrack!==''||musBoss){try{Musique.stop();}catch(e){}musTrack='';musBoss=false;musBid='';}return;}const s=G.scene;const tr=(s==='title'||s==='select'||s==='mapsel'||(SCN[s]&&BACK==='title'))?'titre':s==='end'?(G.endWin?'victoire':'defaite'):'jeu';
  const tk=tr+(tr==='jeu'?G.map:'');if(tk!==musTrack){musTrack=tk;try{Musique.start(tr,{carte:G.map});}catch(e){}}
  const bs=!!G.boss&&(s==='play'||s==='levelup'||s==='pause');const bid=bs&&G.boss.t===9?BID8[G.boss.bi]:'';if(bs!==musBoss||bid!==musBid){musBoss=bs;musBid=bid;try{Musique.boss(bs,bid);}catch(e){}}
  musI-=dt;if(musI<=0){musI=0.5;try{Musique.setIntensite(clamp(T/900*0.4+pl.lvl/100*0.35+G.alive/800*0.25,0,1));}catch(e){}}}
@@ -2085,7 +2086,7 @@ const SV=(()=>{let o=null;try{o=JSON.parse(localStorage.getItem(SVK)||'null');}c
  const D={gold:0,shop:{},unl:{},ach:{},bes:{},evos:{},bk:{},st:{kills:0,time:0,games:0,maxLvl:0,gold:0,chests:0,dash:0,wins:0,buys:0,maxTime:0,evoN:0,arc:0},lb:{story:[],inf:[]},opt:{},run:null,tuto:0,codes:{}};
  for(const k in D)if(o[k]===undefined||o[k]===null)o[k]=D[k];if(typeof o.st!=='object')o.st=D.st;for(const k in D.st)if(o.st[k]===undefined)o.st[k]=D.st[k];
  if(typeof o.lb!=='object')o.lb=D.lb;for(const k in D.lb)if(!o.lb[k])o.lb[k]=[];
- const OD={mus:7,sfx:8,dmgn:1,ql:0,full:0};for(const k in OD)if(o.opt[k]===undefined)o.opt[k]=OD[k];
+ const OD={mus:7,sfx:8,dmgn:1,ql:0,full:0,musoff:0};for(const k in OD)if(o.opt[k]===undefined)o.opt[k]=OD[k];
  return o;})();
 const OPT=SV.opt;
 function sv(){try{localStorage.setItem(SVK,JSON.stringify(SV));}catch(e){}if(!SB)try{CL.markDirty();}catch(e){}}
@@ -2234,6 +2235,7 @@ function optRow(y,lab,val,dec,inc){txt(lab,60,y+4,'#fff',1,0);btn(300,y,16,14,'<
 function chg(k,d,mn,mx){OPT[k]=clamp(OPT[k]+d,mn,mx);applyOpt();sv();sfx('ui');}
 SCN.opt={draw(){bgScr('OPTIONS');let y=44;
   optRow(y,'VOLUME MUSIQUE',OPT.mus*10+'%',()=>chg('mus',-1,0,10),()=>chg('mus',1,0,10));y+=24;
+  optRow(y,'MUSIQUE (N)',OPT.musoff?'NON':'OUI',()=>{setMusOff(!OPT.musoff);sfx('ui');},()=>{setMusOff(!OPT.musoff);sfx('ui');});y+=24;
   optRow(y,'VOLUME BRUITAGES',OPT.sfx*12.5+'%',()=>chg('sfx',-1,0,8),()=>chg('sfx',1,0,8));y+=24;
   optRow(y,'PLEIN ÉCRAN',(NATIF?NFS:document.fullscreenElement)?'OUI':'NON',togFull,togFull);y+=24;
   optRow(y,'QUALITÉ',['AUTO','BASSE','HAUTE'][OPT.ql],()=>{OPT.ql=(OPT.ql+2)%3;applyOpt();sv();},()=>{OPT.ql=(OPT.ql+1)%3;applyOpt();sv();});y+=24;
@@ -2794,6 +2796,7 @@ function onKey(k){
  if(k==='f3'){showFps=!showFps;return;}
  if(k==='f1'){if(SB&&G.scene==='play'){BACK='play';G.scene='sbpanel';sfx('ui');}else if(G.scene==='sbpanel')sbClose();return;}
  if(k==='m'){setMute(!muted);if(!muted)sfx('ui');return;}
+ if(k==='n'&&G.scene!=='resume'&&!Object.values(BIND).includes('n')){setMusOff(!OPT.musoff);sfx('ui');return;}
  const s=G.scene;
  if(SCN[s]){SCN[s].key(k);return;}
  if(s==='title'&&k==='x'){sbStart();return;}
@@ -3179,7 +3182,7 @@ function cloudApply(d){
  if(!SV.lb||typeof SV.lb!=='object')SV.lb={};
  for(const k of ['story','inf'])if(!Array.isArray(SV.lb[k]))SV.lb[k]=[];
  for(const k of Object.keys(OPT))delete OPT[k];
- Object.assign(OPT,{mus:7,sfx:8,dmgn:1,ql:0,full:0},s.opt||{});
+ Object.assign(OPT,{mus:7,sfx:8,dmgn:1,ql:0,full:0,musoff:0},s.opt||{});
  for(const k of Object.keys(BIND))delete BIND[k];
  Object.assign(BIND,BDEF,OPT.bind||{});
  bestInf=d.bestInf||null;bestSc=d.bestSc||null;
@@ -3278,7 +3281,7 @@ if(CL.enabled()){
 buildWIdx();bestInit();checkUnlocks();applyCodes();if(SV.run)G.scene='resume';
 requestAnimationFrame(frame);
 /*MAJ_FOND_DEBUT*/
-const VERSION_JEU='1.2.1';
+const VERSION_JEU='1.2.2';
 var MAJ={dispo:'',appl:0,bt:0,dernier:0,busy:0};
 const MAJ_EXE=location.hostname==='horde.local',MAJ_WEB=/^https?:$/.test(location.protocol)&&!MAJ_EXE;
 function majCmp(a,b){const x=String(a).split('.'),y=String(b).split('.');for(let i=0;i<3;i++){const d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d<0?-1:1;}return 0;}
