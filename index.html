@@ -2073,7 +2073,7 @@ function applyCard(c){
  else if(c.k==='w-evo'){weapons.find(w=>w.id===c.id).evo=true;SV.evos[c.id]=1;SV.st.evoN++;shake(8);banner('ÉVOLUTION : '+WD[c.id].evo.name,'#ffd23d',3.5);burst(pl.x,pl.y,40,'#ffd23d',120,0.8,2,0);}
  else{passives[c.id]=(passives[c.id]||0)+1;recalc();}}
 function openLevel(){if(pl.pend<=0)return;cards=buildCards();arcMaybe();sel=0;cardT=0.35;G.bestT=0.4;G.scene=(pl.pend>1||QL>1)?'levelup':'lvlfx';G.lvlT=0.5;if(window.Musique&&Musique.sfxLevelUp)try{Musique.sfxLevelUp();}catch(e){}else sfx('level');}
-function pickCard(i){if(cardT>0||!cards[i])return;applyCard(cards[i]);pl.pend--;sfx('ui');if(pl.pend>0)openLevel();else{G.scene='play';autoSave();}}
+function pickCard(i){if(cardT>0||!cards[i])return;applyCard(cards[i]);pl.pend--;sfx('ui');if(pl.pend>0)openLevel();else{G.scene='play';autoSave();try{majApresCarte();}catch(e){}}}
 function openChest(big){sfx('chest');const ev=weapons.filter(evoReady);burst(pl.x,pl.y,40,'#ffd23d',130,0.9,2,0);shake(6);
  if(ev.length){applyCard({k:'w-evo',id:ev[0].id});if(!big)return;}
  SV.st.chests++;if(G.q&&G.q.d.ch)G.q.cur++;G.gold+=M.round(15*(1+T/600));startRoulette(big);}
@@ -2116,7 +2116,7 @@ function heroOK(i){const h=HEROES[i];return SB||!h.id||!UNL[h.id]||!!SV.unl[h.id
 function checkUnlocks(){for(const id in UNL){if(!SV.unl[id]&&UNL[id].t()){SV.unl[id]=1;const h=HEROES.find(x=>x.id===id);toast('HÉROS DÉBLOQUÉ : '+h.name,'#ffd23d');}}}
 /* --- toasts (succes, deblocages) --- */
 const TOA=[];function toast(t,c){TOA.push({t:4,txt:t,col:c||'#ffd23d'});if(TOA.length>4)TOA.shift();sfx('level');}
-function drawToasts(){let y=H-60;for(let i=TOA.length-1;i>=0;i--){const o=TOA[i];ctx.globalAlpha=M.min(1,o.t*2);ctx.fillStyle='rgba(10,6,24,0.8)';const w=o.txt.length*4+10;ctx.fillRect(W-w-4,y-2,w,11);ctx.fillStyle=o.col;ctx.fillRect(W-w-4,y-2,2,11);txt(o.txt,W-8,y,o.col,1,2);y-=13;}ctx.globalAlpha=1;}
+function drawToasts(){try{majDraw();}catch(e){}let y=H-60;for(let i=TOA.length-1;i>=0;i--){const o=TOA[i];ctx.globalAlpha=M.min(1,o.t*2);ctx.fillStyle='rgba(10,6,24,0.8)';const w=o.txt.length*4+10;ctx.fillRect(W-w-4,y-2,w,11);ctx.fillStyle=o.col;ctx.fillRect(W-w-4,y-2,2,11);txt(o.txt,W-8,y,o.col,1,2);y-=13;}ctx.globalAlpha=1;}
 function updToasts(dt){for(let i=TOA.length-1;i>=0;i--){TOA[i].t-=dt;if(TOA[i].t<=0)TOA.splice(i,1);}}
 /* --- succes (50) --- */
 const ACH=[];
@@ -3272,7 +3272,51 @@ if(CL.enabled()){
 
 buildWIdx();bestInit();checkUnlocks();applyCodes();if(SV.run)G.scene='resume';
 requestAnimationFrame(frame);
+/*MAJ_FOND_DEBUT*/
+const VERSION_JEU='1.2.0';
+var MAJ={dispo:'',appl:0,bt:0,dernier:0,busy:0};
+const MAJ_EXE=location.hostname==='horde.local',MAJ_WEB=/^https?:$/.test(location.protocol)&&!MAJ_EXE;
+function majCmp(a,b){const x=String(a).split('.'),y=String(b).split('.');for(let i=0;i<3;i++){const d=(parseInt(x[i],10)||0)-(parseInt(y[i],10)||0);if(d)return d<0?-1:1;}return 0;}
+function majLsGet(k){try{return window.localStorage.getItem(k);}catch(e){return null;}}
+function majLsSet(k,v){try{window.localStorage.setItem(k,v);}catch(e){}try{window.sessionStorage.setItem(k,v);}catch(e){}}
+function majLsDel(k){try{window.localStorage.removeItem(k);}catch(e){}try{window.sessionStorage.removeItem(k);}catch(e){}}
+function majEssai(){try{return JSON.parse(majLsGet('horde_maj_essai')||'null');}catch(e){return null;}}
+/* Une version plus recente est prete : on la note (sauf si on vient deja de la tenter sans succes il y a moins de 10 min) */
+function majSet(v){v=String(v||'');if(!/^\d+\.\d+\.\d+$/.test(v)||majCmp(v,VERSION_JEU)<=0)return false;const e=majEssai();if(e&&e.v===v&&Date.now()-e.t<600000)return false;if(MAJ.dispo&&majCmp(MAJ.dispo,v)>=0)return false;MAJ.dispo=v;return true;}
+/* Navigateur : lit version.json (sans cache) et prechauffe index.html avant de noter la mise a jour */
+function majVerif(force){if(!MAJ_WEB||MAJ.dispo||MAJ.busy||document.hidden&&!force)return;const n=Date.now();if(n-MAJ.dernier<(force?20000:60000))return;MAJ.dernier=n;MAJ.busy=1;
+ fetch('version.json?t='+n,{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{const v=j&&j.version;if(!/^\d+\.\d+\.\d+$/.test(v||'')||majCmp(v,VERSION_JEU)<=0)return;
+  return fetch('index.html?t='+n,{cache:'no-store'}).then(r=>{if(!r.ok)throw 0;return r.text();}).then(t=>{if(t.length<100000)throw 0;majSet(v);});}).catch(()=>{}).then(()=>{MAJ.busy=0;});}
+/* Moment sur ? 'menu' (menu, fin de partie), 'jeu' (pause hors boss), '' sinon. Jamais en bac a sable ni pendant un boss. */
+function majSur(){if(SB||G.boss&&(G.scene==='pause'||G.scene==='play'))return '';const s=G.scene;if(s==='title'||s==='resume'||s==='end')return 'menu';if(s==='pause')return 'jeu';return '';}
+function majAppliquer(type){if(MAJ.appl||!MAJ.dispo)return;MAJ.appl=1;MAJ.bt=1.1;const v=MAJ.dispo;
+ setTimeout(()=>{let t2=majSur();if(!t2){MAJ.appl=0;MAJ.bt=0;return;}
+  let ok=false;if(t2==='jeu'){try{ok=saveRun();}catch(e){}}
+  try{CL&&CL.flush&&CL.flush();}catch(e){}
+  majLsSet('horde_maj_essai',JSON.stringify({v:v,t:Date.now()}));majLsSet('horde_maj_msg','1');
+  if(ok)majLsSet('horde_reprise_auto','1');
+  if(NATIF){try{window.chrome.webview.postMessage(ok?'appliquerMaj:reprise':'appliquerMaj');}catch(e){location.reload();}
+   setTimeout(()=>{MAJ.appl=0;MAJ.bt=0;},8000);}
+  else location.reload();},1000);}
+/* Appelee apres le choix de la derniere carte : le jeu reprend, on applique juste apres */
+function majApresCarte(){if(MAJ.dispo&&!SB&&!G.boss&&!MAJ.appl&&pl.pend<=0){G.scene='pause';pauseSel=0;majAppliquer('jeu');}}
+function majDraw(){if(!MAJ.appl&&!MAJ.bt)return;const t=performance.now()/1000,s='MISE À JOUR '+MAJ.dispo+'...',w=s.length*4+22,x=(W-w)/2|0,y=8;
+ ctx.globalAlpha=1;ctx.fillStyle='rgba(10,6,24,0.92)';ctx.fillRect(x+2,y,w-4,15);ctx.fillRect(x,y+2,w,11);ctx.fillStyle='#5dff7a';ctx.fillRect(x+2,y,w-4,1);ctx.fillRect(x+2,y+14,w-4,1);ctx.fillRect(x,y+2,1,11);ctx.fillRect(x+w-1,y+2,1,11);
+ const k=(t*8|0)%4;for(let i=0;i<4;i++){ctx.fillStyle=i===k?'#5dff7a':'#2a6a3a';ctx.fillRect(x+5+i*3,y+6,2,3);}
+ txt(s,x+w-5,y+5,'#fff',1,2);}
+setInterval(()=>{try{if(!MAJ.dispo||MAJ.appl)return;const t=majSur();if(t)majAppliquer(t);}catch(e){}},400);
+if(MAJ_WEB){setInterval(()=>majVerif(false),180000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)majVerif(true);});setTimeout(()=>majVerif(true),2500);}
+if(NATIF){try{window.chrome.webview.addEventListener('message',e=>{if(typeof e.data==='string'&&e.data.indexOf('majPrete:')===0)majSet(e.data.slice(9));});}catch(e){}}
+/* Demarrage : reprise automatique apres une mise a jour */
+(function majBoot(){try{let rep=/[?&]reprise=1/.test(location.search)||majLsGet('horde_reprise_auto')==='1'||(function(){try{return window.sessionStorage.getItem('horde_reprise_auto')==='1';}catch(e){return false;}})();
+ const msg=rep||majLsGet('horde_maj_msg')==='1';majLsDel('horde_reprise_auto');majLsDel('horde_maj_msg');
+ if(/[?&]reprise=1/.test(location.search)){try{history.replaceState(null,'',location.pathname);}catch(e){}}
+ const e=majEssai();if(e&&majCmp(VERSION_JEU,e.v)>=0)majLsDel('horde_maj_essai');
+ if(rep&&SV.run&&!SB){resumeRun();}
+ if(msg)setTimeout(()=>toast('MIS À JOUR EN '+VERSION_JEU+' - OK','#5dff7a'),600);}catch(err){}})();
+/*MAJ_FOND_FIN*/
 window.__hp={useAct,actStep,ACTD,ACTM,AJ,AG,SMK,BVN,BIND,OPT,SCN,actPick,actCdOf,get UIl(){return UI;},keyName,get weapons(){return weapons;},get passives(){return passives;},pl,P,recalc,WD,buildCards,ULIDS,hurt,cam,wst,drawWorld,cardInfo,applyCard,get cards(){return cards;},update,newGame,E,spawnPack,sprOf,G,QLget(){return QL;},sbStart,sbInit,sbGive,sbBoss,sbKillAll,sbHorde,sbLevels,sbExit,SBP,get SB(){return SB;},autoSave,saveRun,cardScore,pickBest,bestIdx,setCards(c){cards=c;},GP,gpPoll,BIND,deathFx,fwRun,drawWeather,tipDraw,tutoDraw,TUTO,DIFFS,DR,CODES,codeTry,startDaily,dailyInfo,PAT,EXCL,specialMark,splitE,healAura,MAPS,setMap,useUlt,spawnSwarm,itemPick,get ARC(){return ARC;},ARCD,elem,questNext,QD,SV,SCN,ACH,SHOP,UNL,heroOK,startHero,openScn,saveRun,resumeRun,doDash,startRoulette,checkAch,buyShop,DMGS,WIDX,BEST,TOA,get RL(){return RL;},musSync,EB,TG,BZ,BOSS8,AD,GM,PB,maxW,spawnEnemy,setQL:v=>{QL=v;setQ();},G,pl,P,E,step,render,update,newGame,openLevel,pickCard,get weapons(){return weapons;},get passives(){return passives;},get cards(){return cards;},addWeapon,addXP,buildCards,applyCard,keys,WD,PD,HEROES,setT:v=>{T=v;G.time=v;},kill,endGame,openChest,get UI(){return UI;}};
+window.__hp.maj={MAJ,majVerif,majSet,majSur,majCmp,majAppliquer,get VERSION_JEU(){return VERSION_JEU;},get SV(){return SV;},saveRun,resumeRun};
 })();
 </script>
 </body>
