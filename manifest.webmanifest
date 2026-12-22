@@ -1,0 +1,21 @@
+{
+  "id": "./",
+  "name": "Horde Pixel",
+  "short_name": "Horde Pixel",
+  "description": "Survivor roguelite en pixel art : survis a la horde, monte de niveau, affronte les boss. Gratuit, jouable sur telephone.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#05030a",
+  "theme_color": "#05030a",
+  "lang": "fr",
+  "categories": ["games"],
+  "prefer_related_applications": false,
+  "icons": [
+    { "src": "icone_192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icone_512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icone_512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
